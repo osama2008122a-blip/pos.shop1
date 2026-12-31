@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS SaaS — نظام نقاط البيع</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #10b981; --danger: #ef4444; --border: #334155; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .box { max-width: 420px; margin: 60px auto; background: var(--card); padding: 24px; border-radius: 14px; border: 1px solid var(--border); }
+    .app { max-width: 1050px; margin: 20px auto; padding: 0 16px; display: none; }
+    h1, h2, h3 { margin: 0 0 12px; }
+    input, select, button { width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); }
+    button { background: var(--accent); color: #052e16; font-weight: 700; border: none; cursor: pointer; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.danger { background: var(--danger); color: #fff; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tabs button { width: auto; }
+    .panel { background: var(--card); padding: 18px; border-radius: 12px; border: 1px solid var(--border); display: none; }
+    .panel.active { display: block; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: right; }
+    .msg { margin-top: 10px; font-size: 14px; color: #fbbf24; min-height: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  </style>
+</head>
+<body>
+
+  <div id="authBox" class="box">
+    <h2>تسجيل دخول المحل</h2>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px;">ادخل بحساب المحل المربوط في Supabase.</p>
+    <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username" />
+    <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password" />
+    <button id="loginBtn" type="button">دخول</button>
+    <div id="authMsg" class="msg"></div>
+  </div>
+
+  <div id="appBox" class="app">
+    <div class="topbar">
+      <div>
+        <strong id="storeName">المحل</strong>
+        <div id="storeMeta" style="color:var(--muted);font-size:12px;"></div>
+      </div>
+      <button id="logoutBtn" class="secondary" style="width:auto;" type="button">خروج</button>
+    </div>
+
+    <div class="tabs">
+      <button class="secondary" data-tab="products" type="button">المنتجات</button>
+      <button class="secondary" data-tab="parties" type="button">العملاء والموردين</button>
+      <button class="secondary" data-tab="sales" type="button">المبيعات</button>
+      <button class="secondary" data-tab="expenses" type="button">المصروفات</button>
+    </div>
+
+    <section id="tab-products" class="panel active">
+      <h3>إضافة منتج</h3>
+      <div class="grid-2">
+        <input id="pName" placeholder="اسم المنتج" />
+        <input id="pBarcode" placeholder="الباركود (اختياري)" />
+        <input id="pCost" type="number" step="0.01" placeholder="سعر التكلفة" />
+        <input id="pSell" type="number" step="0.01" placeholder="سعر البيع" />
+        <input id="pStock" type="number" step="0.01" placeholder="الكمية بالمخزن" />
+        <button id="addProductBtn" type="button">حفظ المنتج</button>
+      </div>
+      <table>
+        <thead><tr><th>الاسم</th><th>الباركود</th><th>التكلفة</th><th>البيع</th><th>المخزون</th></tr></thead>
+        <tbody id="productsBody"></tbody>
+      </table>
+    </section>
+
+    <section id="tab-parties" class="panel">
+      <h3>إضافة عميل / مورد</h3>
+      <div class="grid-2">
+        <input id="ptName" placeholder="الاسم" />
+        <select id="ptType">
+          <option value="customer">عميل</option>
+          <option value="supplier">مورد</option>
+        </select>
+        <input id="ptBalance" type="number" step="0.01" placeholder="الرصيد الافتتاحي" />
+        <button id="addPartyBtn" type="button">حفظ</button>
+      </div>
+      <table>
+        <thead><tr><th>الاسم</th><th>النوع</th><th>الرصيد</th></tr></thead>
+        <tbody id="partiesBody"></tbody>
+      </table>
+    </section>
+
+    <section id="tab-sales" class="panel">
+      <h3>تسجيل فاتورة بيع</h3>
+      <div class="grid-2">
+        <input id="sTotal" type="number" step="0.01" placeholder="إجمالي الفاتورة" />
+        <input id="sPaid" type="number" step="0.01" placeholder="المدفوع" />
+        <button id="addSaleBtn" type="button">حفظ الفاتورة</button>
+      </div>
+      <table>
+        <thead><tr><th>الإجمالي</th><th>المدفوع</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+        <tbody id="salesBody"></tbody>
+      </table>
+    </section>
+
+    <section id="tab-expenses" class="panel">
+      <h3>تسجيل مصروف</h3>
+      <div class="grid-2">
+        <input id="eTitle" placeholder="بند المصروف" />
+        <input id="eAmount" type="number" step="0.01" placeholder="المبلغ" />
+        <button id="addExpenseBtn" type="button">حفظ المصروف</button>
+      </div>
+      <table>
+        <thead><tr><th>البند</th><th>المبلغ</th><th>التاريخ</th></tr></thead>
+        <tbody id="expensesBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://zakmbpcedzpzpgvxhkx.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_WnrPyQH9iXrIJUJBo9M8cg_-WsmFABi";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentProfile = null;
+
+    const el = (id) => document.getElementById(id);
+    const setAuthMsg = (t) => { el("authMsg").textContent = t || ""; };
+
+    function switchTab(name) {
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      el("tab-" + name).classList.add("active");
+    }
+
+    document.querySelectorAll(".tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    async function loadProfileAndEnter(user) {
+      const { data: profile, error } = await sb
+        .from("profiles")
+        .select("id, store_id, role, full_name, stores(name, status)")
+        .eq("id", user.id)
+        .single();
+
+      if (error || !profile) {
+        await sb.auth.signOut();
+        setAuthMsg("الحساب غير مربوط بأي محل في جدول profiles.");
+        return;
+      }
+
+      if (profile.stores?.status !== "active") {
+        await sb.auth.signOut();
+        setAuthMsg("اشتراك المحل موقوف حالياً.");
+        return;
+      }
+
+      currentProfile = profile;
+      el("authBox").style.display = "none";
+      el("appBox").style.display = "block";
+      el("storeName").textContent = profile.stores?.name || "المحل";
+      el("storeMeta").textContent = `الدور: ${profile.role} | Store ID: ${profile.store_id}`;
+      await refreshAll();
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadProducts(), loadParties(), loadSales(), loadExpenses()]);
+    }
+
+    async function loadProducts() {
+      const { data } = await sb.from("products").select("*").order("updated_at", { ascending: false });
+      el("productsBody").innerHTML = (data || []).map((r) =>
+        `<tr><td>${r.name}</td><td>${r.barcode || "-"}</td><td>${r.cost_price}</td><td>${r.sell_price}</td><td>${r.stock}</td></tr>`
+      ).join("");
+    }
+
+    async function loadParties() {
+      const { data } = await sb.from("parties").select("*").order("created_at", { ascending: false });
+      el("partiesBody").innerHTML = (data || []).map((r) =>
+        `<tr><td>${r.name}</td><td>${r.party_type === "supplier" ? "مورد" : "عميل"}</td><td>${r.balance}</td></tr>`
+      ).join("");
+    }
+
+    async function loadSales() {
+      const { data } = await sb.from("sales").select("*").order("created_at", { ascending: false });
+      el("salesBody").innerHTML = (data || []).map((r) =>
+        `<tr><td>${r.total}</td><td>${r.paid}</td><td>${r.status}</td><td>${new Date(r.created_at).toLocaleDateString("ar-EG")}</td></tr>`
+      ).join("");
+    }
+
+    async function loadExpenses() {
+      const { data } = await sb.from("expenses").select("*").order("created_at", { ascending: false });
+      el("expensesBody").innerHTML = (data || []).map((r) =>
+        `<tr><td>${r.title}</td><td>${r.amount}</td><td>${new Date(r.created_at).toLocaleDateString("ar-EG")}</td></tr>`
+      ).join("");
+    }
+
+    el("loginBtn").addEventListener("click", async () => {
+      setAuthMsg("جاري تسجيل الدخول...");
+      const email = el("email").value.trim();
+      const password = el("password").value;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return setAuthMsg("بيانات الدخول غير صحيحة.");
+      await loadProfileAndEnter(data.user);
+    });
+
+    el("logoutBtn").addEventListener("click", async () => {
+      await sb.auth.signOut();
+      currentProfile = null;
+      el("appBox").style.display = "none";
+      el("authBox").style.display = "block";
+      setAuthMsg("");
+    });
+
+    el("addProductBtn").addEventListener("click", async () => {
+      const name = el("pName").value.trim();
+      if (!name) return;
+      const { error } = await sb.from("products").insert({
+        store_id: currentProfile.store_id,
+        name,
+        barcode: el("pBarcode").value.trim() || null,
+        cost_price: Number(el("pCost").value || 0),
+        sell_price: Number(el("pSell").value || 0),
+        stock: Number(el("pStock").value || 0)
+      });
+      if (error) return alert(error.message);
+      el("pName").value = el("pBarcode").value = el("pCost").value = el("pSell").value = el("pStock").value = "";
+      loadProducts();
+    });
+
+    el("addPartyBtn").addEventListener("click", async () => {
+      const name = el("ptName").value.trim();
+      if (!name) return;
+      const { error } = await sb.from("parties").insert({
+        store_id: currentProfile.store_id,
+        name,
+        party_type: el("ptType").value,
+        balance: Number(el("ptBalance").value || 0)
+      });
+      if (error) return alert(error.message);
+      el("ptName").value = el("ptBalance").value = "";
+      loadParties();
+    });
+
+    el("addSaleBtn").addEventListener("click", async () => {
+      const total = Number(el("sTotal").value || 0);
+      const paid = Number(el("sPaid").value || 0);
+      const { error } = await sb.from("sales").insert({
+        store_id: currentProfile.store_id,
+        total,
+        paid,
+        status: "completed"
+      });
+      if (error) return alert(error.message);
+      el("sTotal").value = el("sPaid").value = "";
+      loadSales();
+    });
+
+    el("addExpenseBtn").addEventListener("click", async () => {
+      const title = el("eTitle").value.trim();
+      const amount = Number(el("eAmount").value || 0);
+      if (!title) return;
+      const { error } = await sb.from("expenses").insert({
+        store_id: currentProfile.store_id,
+        title,
+        amount
+      });
+      if (error) return alert(error.message);
+      el("eTitle").value = el("eAmount").value = "";
+      loadExpenses();
+    });
+
+    sb.auth.getSession().then(({ data }) => {
+      if (data.session?.user) loadProfileAndEnter(data.session.user);
+    });
+  </script>
+</body>
+</html>
